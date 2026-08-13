@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сто к одному - Табло</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 4em;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            background: linear-gradient(45deg, #f7971e, #ffd200);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+            margin-top: 10px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: start;
+        }
+
+        .qr-section {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .qr-section h2 {
+            color: #1e3c72;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        #qrcode {
+            display: inline-block;
+            padding: 20px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        #qrcode img {
+            display: block;
+            margin: 0 auto;
+        }
+
+        .qr-info {
+            color: #333;
+            margin-top: 20px;
+            font-size: 1.1em;
+        }
+
+        .qr-info .url {
+            background: #f0f0f0;
+            padding: 10px;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 0.9em;
+            word-break: break-all;
+            margin-top: 10px;
+        }
+
+        .players-section {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .players-section h2 {
+            color: #1e3c72;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            text-align: center;
+        }
+
+        .players-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+
+        .player-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 12px 20px;
+            margin: 8px 0;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: slideIn 0.3s ease;
+            color: white;
+            font-weight: bold;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .player-item .player-number {
+            background: rgba(255, 255, 255, 0.3);
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            padding-top: 20px;
+            border-top: 2px solid #e0e0e0;
+            color: #333;
+        }
+
+        .stats div {
+            text-align: center;
+        }
+
+        .stats .number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #1e3c72;
+        }
+
+        .stats .label {
+            font-size: 0.9em;
+            opacity: 0.7;
+        }
+
+        .game-controls {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #f7971e, #ffd200);
+            color: #1e3c72;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(247, 151, 30, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #f093fb, #f5576c);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(45deg, #4facfe, #00f2fe);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(79, 172, 254, 0.4);
+        }
+
+        .status-message {
+            text-align: center;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            margin-top: 10px;
+            font-size: 1em;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 2.5em;
+            }
+
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Сто к одному</h1>
+            <div class="subtitle">Подключите игроков через QR-код</div>
+        </div>
+
+        <div class="main-content">
+            <div class="qr-section">
+                <h2>📱 QR-код</h2>
+                <div id="qrcode"></div>
+                <div class="qr-info">
+                    <p>Сканируйте для подключения</p>
+                    <div class="url" id="gameUrl">Загрузка...</div>
+                </div>
+                <div class="status-message" id="statusMessage">
+                    Ожидание подключения игроков...
+                </div>
+            </div>
+
+            <div class="players-section">
+                <h2>👥 Игроки</h2>
+                <div class="players-list" id="playersList">
+                    <div style="text-align: center; color: #999; padding: 20px;">
+                        Нет подключенных игроков
+                    </div>
+                </div>
+                <div class="stats">
+                    <div>
+                        <div class="number" id="playerCount">0</div>
+                        <div class="label">Игроков</div>
+                    </div>
+                    <div>
+                        <div class="number" id="readyCount">0</div>
+                        <div class="label">Готовы</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="game-controls">
+            <button class="btn btn-primary" onclick="startGame()">🚀 Начать игру</button>
+            <button class="btn btn-success" onclick="clearAllPlayers()">🔄 Очистить всех</button>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = window.location.origin;
+        const ws = new WebSocket(`ws://${window.location.host}`);
+
+        let players = [];
+
+        // Генерация QR-кода
+        function generateQR() {
+            const url = `${BASE_URL}/player.html`;
+            document.getElementById('gameUrl').textContent = url;
+            
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+            
+            new QRCode(qrContainer, {
+                text: url,
+                width: 200,
+                height: 200,
+                colorDark: '#1e3c72',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+
+        // Обновление списка игроков
+        function updatePlayersList() {
+            const list = document.getElementById('playersList');
+            const count = document.getElementById('playerCount');
+            const readyCount = document.getElementById('readyCount');
+
+            count.textContent = players.length;
+            readyCount.textContent = players.filter(p => p.ready).length;
+
+            if (players.length === 0) {
+                list.innerHTML = `
+                    <div style="text-align: center; color: #999; padding: 20px;">
+                        Нет подключенных игроков
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = players.map((player, index) => `
+                <div class="player-item" style="background: ${player.ready ? 'linear-gradient(135deg, #00b09b, #96c93d)' : 'linear-gradient(135deg, #667eea, #764ba2)'}">
+                    <span>${player.name}</span>
+                    <span class="player-number">#${index + 1} ${player.ready ? '✅' : '⏳'}</span>
+                </div>
+            `).join('');
+        }
+
+        // WebSocket обработчики
+        ws.onopen = function() {
+            console.log('Подключено к серверу');
+            document.getElementById('statusMessage').textContent = '✅ Сервер подключен';
+            generateQR();
+        };
+
+        ws.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            
+            switch(data.type) {
+                case 'players_update':
+                    players = data.players;
+                    updatePlayersList();
+                    document.getElementById('statusMessage').textContent = 
+                        `👥 Подключено игроков: ${players.length}`;
+                    break;
+                    
+                case 'game_start':
+                    document.getElementById('statusMessage').textContent = 
+                        '🎮 Игра началась!';
+                    setTimeout(() => {
+                        document.getElementById('statusMessage').textContent = 
+                            'Игра в процессе...';
+                    }, 3000);
+                    break;
+                    
+                default:
+                    console.log('Неизвестный тип сообщения:', data);
+            }
+        };
+
+        ws.onerror = function(error) {
+            console.error('WebSocket ошибка:', error);
+            document.getElementById('statusMessage').textContent = '❌ Ошибка подключения';
+        };
+
+        ws.onclose = function() {
+            document.getElementById('statusMessage').textContent = '❌ Соединение потеряно';
+            setTimeout(() => {
+                window.location.reload();
+            }, 3000);
+        };
+
+        // Функции управления
+        function startGame() {
+            if (players.length < 2) {
+                alert('Нужно минимум 2 игрока для начала игры!');
+                return;
+            }
+            
+            ws.send(JSON.stringify({
+                type: 'start_game'
+            }));
+        }
+
+        function clearAllPlayers() {
+            if (confirm('Очистить всех игроков?')) {
+                ws.send(JSON.stringify({
+                    type: 'clear_players'
+                }));
+            }
+        }
+
+        // Инициализация при загрузке
+        window.onload = function() {
+            generateQR();
+        };
+    </script>
+</body>
+</html>

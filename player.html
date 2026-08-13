@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сто к одному - Подключение</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 30px;
+            padding: 40px;
+            max-width: 450px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            color: #1e3c72;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            font-size: 1.1em;
+            transition: border-color 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            margin-top: 20px;
+            text-align: center;
+            padding: 15px;
+            border-radius: 15px;
+            font-weight: bold;
+        }
+
+        .status.waiting {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.ready {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status.game-start {
+            background: #fff3cd;
+            color: #856404;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .game-info {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .game-info .emoji {
+            font-size: 3em;
+        }
+
+        .error-message {
+            color: #dc3545;
+            font-size: 0.9em;
+            margin-top: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Сто к одному</h1>
+            <p>Введите ваше имя для подключения</p>
+        </div>
+
+        <div id="joinForm">
+            <div class="form-group">
+                <label for="playerName">Ваше имя</label>
+                <input type="text" id="playerName" placeholder="Введите имя..." maxlength="20">
+                <div class="error-message" id="nameError">Пожалуйста, введите имя</div>
+            </div>
+            <button class="btn" id="joinBtn" onclick="joinGame()">Присоединиться</button>
+        </div>
+
+        <div id="statusMessage" class="status waiting">
+            ⏳ Введите имя и нажмите "Присоединиться"
+        </div>
+
+        <div id="gameInfo" class="game-info hidden">
+            <div class="emoji">🎮</div>
+            <div style="margin-top: 10px; font-weight: bold;">Ожидание начала игры...</div>
+            <div style="margin-top: 5px; color: #666; font-size: 0.9em;">Дождитесь, пока ведущий начнет игру</div>
+        </div>
+    </div>
+
+    <script>
+        const ws = new WebSocket(`ws://${window.location.host}`);
+        let playerName = '';
+        let isConnected = false;
+        let isGameStarted = false;
+
+        function showStatus(message, type = 'waiting') {
+            const status = document.getElementById('statusMessage');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+
+        function showError(message) {
+            const error = document.getElementById('nameError');
+            error.textContent = message;
+            error.style.display = 'block';
+            setTimeout(() => {
+                error.style.display = 'none';
+            }, 3000);
+        }
+
+        function joinGame() {
+            const nameInput = document.getElementById('playerName');
+            const name = nameInput.value.trim();
+
+            if (!name) {
+                showError('Пожалуйста, введите ваше имя');
+                return;
+            }
+
+            if (name.length < 2) {
+                showError('Имя должно содержать минимум 2 символа');
+                return;
+            }
+
+            playerName = name;
+            
+            ws.send(JSON.stringify({
+                type: 'join',
+                name: playerName
+            }));
+
+            document.getElementById('joinBtn').disabled = true;
+            showStatus('⏳ Подключение...', 'waiting');
+        }
+
+        ws.onopen = function() {
+            console.log('Подключено к серверу');
+            showStatus('✅ Подключено к серверу. Введите имя!', 'connected');
+            document.getElementById('joinBtn').disabled = false;
+        };
+
+        ws.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            
+            switch(data.type) {
+                case 'join_success':
+                    isConnected = true;
+                    document.getElementById('joinForm').style.display = 'none';
+                    document.getElementById('gameInfo').classList.remove('hidden');
+                    showStatus(`✅ Добро пожаловать, ${playerName}! Ожидайте начала игры...`, 'ready');
+                    break;
+
+                case 'join_error':
+                    document.getElementById('joinBtn').disabled = false;
+                    showStatus(`❌ ${data.message}`, 'error');
+                    break;
+
+                case 'game_start':
+                    isGameStarted = true;
+                    showStatus('🎮 Игра началась! Следите за экраном!', 'game-start');
+                    document.getElementById('gameInfo').innerHTML = `
+                        <div class="emoji">🎮</div>
+                        <div style="margin-top: 10px; font-weight: bold; color: #1e3c72;">Игра началась!</div>
+                        <div style="margin-top: 5px; color: #666; font-size: 0.9em;">Смотрите на главный экран</div>
+                    `;
+                    break;
+
+                default:
+                    console.log('Неизвестное сообщение:', data);
+            }
+        };
+
+        ws.onerror = function(error) {
+            console.error('WebSocket ошибка:', error);
+            showStatus('❌ Ошибка подключения к серверу', 'error');
+            document.getElementById('joinBtn').disabled = false;
+        };
+
+        ws.onclose = function() {
+            showStatus('❌ Соединение потеряно. Обновите страницу', 'error');
+            document.getElementById('joinBtn').disabled = true;
+        };
+
+        // Подтверждение ввода Enter
+        document.getElementById('playerName').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                joinGame();
+            }
+        });
+
+        // Фокус на поле ввода при загрузке
+        window.onload = function() {
+            document.getElementById('playerName').focus();
+        };
+    </script>
+</body>
+</html>
