@@ -1,0 +1,1 @@
+# sto-k-odnomu
